@@ -374,6 +374,31 @@ async function start() {
         return
       }
     }
+
+    if (/^!desktop(\s|$)/.test(text)) {
+      const ownerHere =
+        isOwner ||
+        Boolean(OWNER && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(jidNormalizedUser).includes(OWNER))
+      if (!ownerHere) return
+      if (!allow(`desk:${sender}`, 3, 10000)) return
+      const { execFile: bspcExec } = await import('node:child_process')
+      const bspc = (args) =>
+        new Promise((resolve, reject) => {
+          bspcExec('bspc', args, { timeout: 3000 }, (err, out) => (err ? reject(err) : resolve(String(out).trim())))
+        })
+      const arg = text.slice(8).trim()
+      try {
+        if (arg === '') return reply('Sekarang di desktop ' + (await bspc(['query', '-D', '-d', '--names'])))
+        if (!/^[1-4]$/.test(arg)) return reply('Desktop-nya cuma 1 sampai 4.')
+        await bspc(['desktop', '-f', '^' + arg])
+        const fixed = ['Udah tuh.', 'Udah tuh, males banget sih.', 'Nih, udah pindah.', 'Iya iya, udah.']
+        return reply(fixed[Math.floor(Math.random() * fixed.length)])
+      } catch (e) {
+        console.error('desktop:', e.message)
+        return reply('Gagal. Bspwm-nya lagi nggak jalan, atau aku nggak bisa menjangkaunya.')
+      }
+    }
+
     if (text === '!ping') {
       await reply('pong')
     } else if (text === '!help') {
