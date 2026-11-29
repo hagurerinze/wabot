@@ -92,7 +92,7 @@ export async function handleDl(c) {
     Boolean(isOwner) ||
     Boolean(owner && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(normalize).includes(owner))
   if (ownerHere === false && process.env.DL_PUBLIC !== 'on') return true
-  if (allow(`dl:${sender}`, 3, 60000) === false) {
+  if (allow(`dl:${sender}`, ownerHere ? 3 : 1, ownerHere ? 60000 : 120000) === false) {
     await reply('Pelan-pelan, tunggu sebentar ya.')
     return true
   }
