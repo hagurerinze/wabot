@@ -216,8 +216,20 @@ if (propCols.includes('reason') === false) db.exec('ALTER TABLE proposals ADD CO
 if (propCols.includes('decided_ts') === false) db.exec('ALTER TABLE proposals ADD COLUMN decided_ts INTEGER')
 const latestNotes = db.prepare('SELECT version, body, reason, ts FROM self_notes ORDER BY version DESC LIMIT 1')
 const addNotes = db.prepare('INSERT INTO self_notes (body, reason, ts) VALUES (?, ?, ?)')
+db.exec(
+  'CREATE TABLE IF NOT EXISTS self_notes_archive (' +
+    'version INTEGER PRIMARY KEY, body TEXT NOT NULL, reason TEXT, ts INTEGER NOT NULL, archived_ts INTEGER NOT NULL)'
+)
+const NOTES_MAX = 50
+const NOTES_KEEP = 10
+const countNotes = db.prepare('SELECT COUNT(*) AS n FROM self_notes')
+const archiveNotes = db.prepare(
+  'INSERT OR IGNORE INTO self_notes_archive (version, body, reason, ts, archived_ts) ' +
+    'SELECT version, body, reason, ts, ? FROM self_notes WHERE version NOT IN ' +
+    '(SELECT version FROM self_notes ORDER BY version DESC LIMIT ?)'
+)
 const trimNotes = db.prepare(
-  'DELETE FROM self_notes WHERE version NOT IN (SELECT version FROM self_notes ORDER BY version DESC LIMIT 50)'
+  'DELETE FROM self_notes WHERE version NOT IN (SELECT version FROM self_notes ORDER BY version DESC LIMIT ?)'
 )
 const addProp = db.prepare('INSERT OR IGNORE INTO proposals (text, ts) VALUES (?, ?)')
 const newProps = db.prepare("SELECT COUNT(*) AS n FROM proposals WHERE status = 'baru'")
@@ -227,7 +239,17 @@ export function getSelfNotes() {
 }
 export function saveSelfNotes(body, reason) {
   addNotes.run(body, reason, Date.now())
-  trimNotes.run()
+  if (countNotes.get().n >= NOTES_MAX) {
+    db.exec('BEGIN')
+    try {
+      archiveNotes.run(Date.now(), NOTES_KEEP)
+      trimNotes.run(NOTES_KEEP)
+      db.exec('COMMIT')
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
 }
 const decidedProps = db.prepare(
   "SELECT text, status, reason FROM proposals WHERE status IN ('selesai', 'ditolak') ORDER BY COALESCE(decided_ts, ts) DESC LIMIT 40"
@@ -257,7 +279,7 @@ const addTodoStmt = db.prepare('INSERT INTO todos (person, text, ts) VALUES (?, 
 const openTodosStmt = db.prepare('SELECT id, text FROM todos WHERE person = ? AND done = 0 ORDER BY id')
 const doneTodoStmt = db.prepare('UPDATE todos SET done = 1, done_ts = ? WHERE id = ?')
 const delTodoStmt = db.prepare('DELETE FROM todos WHERE id = ?')
-export const TODO_MAX = 100
+export const TODO_MAX = 200
 
 export function addTodo(person, text) {
   if (openTodosStmt.all(person).length >= TODO_MAX) return false

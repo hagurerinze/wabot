@@ -38,12 +38,12 @@ function applyTodoMarks(sender, marks) {
   const out = []
   const adds = marks.filter((x) => x.kind === 'ADD').flatMap((x) => x.items).map(cleanTodoText).filter(Boolean)
   if (adds.length) {
-    const picked = adds.slice(0, 10)
+    const picked = adds.slice(0, 20)
     const r = addTodos(sender, picked)
     if (r.added > 0) out.push(`Kucatat: ${picked.join('; ')}.`)
     if (r.dup > 0) out.push(`${r.dup} sudah ada.`)
     if (r.full > 0) out.push(`${r.full} tidak muat, batasnya ${TODO_MAX} yang terbuka.`)
-    if (adds.length > picked.length) out.push('Maksimal 10 per pesan, sisanya belum kucatat.')
+    if (adds.length > picked.length) out.push('Maksimal 20 per pesan, sisanya belum kucatat.')
     if (r.added > 0) out.push(`Total ${r.total} yang terbuka.`)
   }
   const dones = marks.filter((x) => x.kind === 'DONE').flatMap((x) => x.items).slice(0, 10)
@@ -433,14 +433,14 @@ async function start() {
         const raw = head === 'tambah' ? body.slice(6) : body
         const clean = (x) => x.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 200)
         const all = raw.split(/[\n;]+/).map(clean).filter(Boolean)
-        const picked = all.slice(0, 10)
+        const picked = all.slice(0, 20)
         if (picked.length === 0) return reply('Mau nulis apa? Contoh: !todo beli kabel')
         const r = addTodos(sender, picked)
         const out = []
         if (r.added > 0) out.push(`Oke, kucatat ${r.added} item.`)
         if (r.dup > 0) out.push(`${r.dup} sudah ada.`)
         if (r.full > 0) out.push(`${r.full} tidak muat, batasnya ${TODO_MAX} yang terbuka.`)
-        if (all.length > picked.length) out.push('Maksimal 10 per pesan, sisanya belum kucatat.')
+        if (all.length > picked.length) out.push('Maksimal 20 per pesan, sisanya belum kucatat.')
         if (r.added > 0) out.push(`Total ${r.total} yang terbuka.`)
         await reply(out.join(' '))
       }
