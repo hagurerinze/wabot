@@ -242,7 +242,7 @@ The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and priva
 - Yurishy can tell anyone the temperature, the disk space, and the battery status of the laptop.
 - In a group, the bot saves for 7 days the ID of each message Yurishy sends, who it was for, and the first 120 letters of the question.
   This is only to know who she was talking to when another person replies. It is in `bot.db` and it is never uploaded.
-- A sticker is sent to Gemini so she can see it. The sticker is not saved. Only the word "[stiker]" is saved in the chat memory.
+- A photo or a sticker is sent to Gemini so she can see it. The picture itself is not saved. Only a short hint is saved in the chat memory, like "[gambar: kucing tidur]" or "[stiker: Patrick melamun]" (about 60 letters, no text copied from the picture, no names from faces). If Gemini gives no hint, only "[gambar]" or "[stiker]" is saved. If Gemini cannot see the picture, Yuri says so.
 - The bot saves the WhatsApp display name of each person who writes to it, for 90 days, in the table `contact_names`.
   This is only to read tags. It is in `bot.db` and it is never uploaded.
 - The names of the groups that the bot is in are saved in `groups_cache`, and the list is updated every 30 minutes.

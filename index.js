@@ -1,5 +1,6 @@
 import { BOT_NAME } from './db.js'
 import { handleDl } from './dlbot.js'
+import { handleShot } from './shotbot.js'
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -13,6 +14,7 @@ import fs from 'fs'
 import path from 'path'
 import { execSync, execFile } from 'child_process'
 import { promisify } from 'util'
+import { extractImageHint } from './imghint.js'
 import { saveMessage, getHistory, clearHistory, countMessages, getOldest, deleteMessages, getSummary, saveSummary, getFacts, addFacts, deleteFacts, getSelfNotes, saveSelfNotes, addProposals, getProposalDecisions, addTodos, listTodos, finishTodos, removeTodos, clearTodos, addEpisode, findEpisodes, saveSent, findSent, saveGroups, pendingOutbox, markOutbox, saveName, getNames, TODO_MAX, recordGroupMsg, getGroupRecent, saveGroupTag, getGroupTags, findGroupTagByMsg } from './db.js'
 import { askGemini, summarizeChat, extractFacts, reflectOnChat, makeEpisode } from './ai.js'
 import { getWeather } from './weather.js'
@@ -377,6 +379,7 @@ async function start() {
     }
 
     if (await handleDl({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
+    if (await handleShot({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
     if (/^!desktop(\s|$)/.test(text)) {
       const ownerHere =
         isOwner ||
@@ -649,19 +652,32 @@ async function start() {
             links = urls.map((u) => ({ url: u, fail: BOT_NAME + ' belum diizinkan membuka link untuk orang ini, atau jatahnya habis' }))
           }
         }
-        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, weather, selfstat, activity, memories, links, groupContext }]
+        const imgHints = []
+        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, imgHints, weather, selfstat, activity, memories, links, groupContext }]
         let answer
+        let sawImage = Boolean(image)
         try {
           answer = await askGemini(history, image, ...askArgs)
         } catch (e) {
-          if (isSticker === false) throw e
-          const blind = [...getHistory(key, 9), { role: 'user', content: `${qctx}(mengirim stiker, tapi isinya tidak bisa kamu lihat sekarang)` }]
+          if (!isSticker && !image) throw e
+          sawImage = false
+          const blindText = isSticker
+            ? `${qctx}(mengirim stiker, tapi kamu lagi ga bisa lihat isinya sekarang)`
+            : `${qctx}${q ? q + ' ' : ''}(mengirim foto, tapi kamu lagi ga bisa lihat isinya sekarang)`
+          const blind = [...getHistory(key, 9), { role: 'user', content: blindText }]
           answer = await askGemini(blind, undefined, ...askArgs)
         }
+        // buang penanda [[GAMBAR: ...]]; petunjuk dipakai hanya kalau gambar benar-benar terlihat
+        const imgOut = extractImageHint(answer)
+        answer = imgOut.text
+        const imgHint = imgHints.length ? imgHints[imgHints.length - 1] : imgOut.hint
+        const storedSave = sawImage && imgHint
+          ? stored.replace(/^\[(stiker|gambar)\]/, (_, k) => `[${k}: ${imgHint}]`)
+          : stored
         const todoNote = todoMode ? applyTodoMarks(sender, todoMarks) : ''
         const finalText = [answer, todoNote].filter(Boolean).join('\n\n')
         if (!finalText) throw new Error('jawaban kosong')
-        saveMessage(key, 'user', stored)
+        saveMessage(key, 'user', storedSave)
         saveMessage(key, 'model', String(answer || '').replace(/\s*\[next\]\s*/gi, '\n\n').trim() || '(todo diproses)')
         const sentIds = await replyMulti(finalText)
         if (jid.endsWith('@g.us')) {
