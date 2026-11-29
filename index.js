@@ -388,11 +388,37 @@ async function start() {
         })
       const arg = text.slice(8).trim()
       try {
-        if (arg === '') return reply('Sekarang di desktop ' + (await bspc(['query', '-D', '-d', '--names'])))
+        if (arg === '') {
+          const cur = await bspc(['query', '-D', '-d', '--names'])
+          const num = ['I', 'II', 'III', 'IV'].indexOf(cur) + 1
+          let line = 'Sekarang di desktop ' + cur
+          if (num > 0 && allow('deskai', 6, 60000)) {
+            try {
+              const prompt = `Hagure baru saja menanyakan lewat WhatsApp laptopnya sekarang lagi di desktop berapa. Jawabannya: desktop ${num}. Jawab dengan gayamu sendiri, satu kalimat pendek, sebut angka ${num} persis, dan jangan memakai [next].`
+              const ans = await askGemini([{ role: 'user', content: prompt }], undefined, 'Hagure (pemilikmu)', '', [], getSelfNotes().body, {})
+              const clean = String(ans || '').replace(/\s*\[next\]\s*/gi, ' ').trim()
+              if (clean && clean.length <= 300 && clean.includes(String(num))) line = clean
+            } catch (e) {
+              console.error('balas desktop:', e.message)
+            }
+          }
+          return reply(line)
+        }
         if (!/^[1-4]$/.test(arg)) return reply('Desktop-nya cuma 1 sampai 4.')
         await bspc(['desktop', '-f', '^' + arg])
         const fixed = ['Udah tuh.', 'Udah tuh, males banget sih.', 'Nih, udah pindah.', 'Iya iya, udah.']
-        return reply(fixed[Math.floor(Math.random() * fixed.length)])
+        let line = fixed[Math.floor(Math.random() * fixed.length)]
+        if (allow('deskai', 6, 60000)) {
+          try {
+            const prompt = `Hagure baru saja menyuruhmu lewat WhatsApp memindahkan desktop laptopnya ke desktop ${arg}, dan itu sudah berhasil kamu lakukan. Balas dengan gayamu sendiri, satu kalimat pendek, jangan memakai [next], dan jangan bilang gagal.`
+            const ans = await askGemini([{ role: 'user', content: prompt }], undefined, 'Hagure (pemilikmu)', '', [], getSelfNotes().body, {})
+            const clean = String(ans || '').replace(/\s*\[next\]\s*/gi, ' ').trim()
+            if (clean && clean.length <= 300) line = clean
+          } catch (e) {
+            console.error('balas desktop:', e.message)
+          }
+        }
+        return reply(line)
       } catch (e) {
         console.error('desktop:', e.message)
         return reply('Gagal. Bspwm-nya lagi nggak jalan, atau aku nggak bisa menjangkaunya.')
