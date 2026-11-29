@@ -1,4 +1,5 @@
 import { BOT_NAME } from './db.js'
+import { handleDl } from './dlbot.js'
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -375,6 +376,7 @@ async function start() {
       }
     }
 
+    if (await handleDl({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
     if (/^!desktop(\s|$)/.test(text)) {
       const ownerHere =
         isOwner ||
