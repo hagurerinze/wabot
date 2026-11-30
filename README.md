@@ -9,7 +9,7 @@ It uses Baileys, Node.js, SQLite, Groq, the Gemini API, Cloudflare Workers AI, a
 Everyone can use these:
 
 - `!ping` - check if the bot is alive
-- `!help` - show the command list
+- `!help` - show the command list. The owner also sees the owner commands. When `GROUP_NOTES=on`, everyone sees a short note about the group notes
 - `!uptime` - how long the laptop has been on
 - `!ai <question>` - ask Yurishy (you can send a photo with this caption)
 - `!sticker` - send a photo with this caption to get a sticker
@@ -55,6 +55,10 @@ The owner has a few limits too, to protect the laptop:
 - `!desktop`: 3 per 10 seconds
 - `!ss`: 1 per 15 seconds
 - `!img`: 1 per 20 seconds
+
+When someone who is not the owner uses an owner command (`!sysinfo`, `!img`, `!dl`, `!ss`, `!ssweb`, or `!desktop`), Yurishy answers "Command ini khusus owner."
+If the same person tries again in the same minute, she answers with one short joke. After that she says nothing until the minute is over.
+The count is for each person, and all commands share it. `!dl` is an owner command only when `DL_PUBLIC` is off.
 
 ## Todo, time, weather, and laptop status in chat
 
