@@ -164,7 +164,10 @@ The address is checked only for the first link. A page can still redirect, so th
 - Debian (or another Linux) and Node.js 20 or newer
 - `ffmpeg` (for stickers and `!dl`): `sudo apt install ffmpeg`
 - Optional: `yt-dlp` (for `!dl`) and `firefox-esr` (for `!ssweb`)
-- Optional: an X11 session (for `!ss`, `!desktop`, and the app label). `!desktop` also needs bspwm with `bspc`, and the app label needs `xprop`
+- Optional: an X11 session (for `!ss`, `!desktop`, and the app label):
+  - `!ss` needs `scrot`: `sudo apt install scrot`
+  - the app label needs `xprop`: `sudo apt install x11-utils`
+  - `!desktop` needs bspwm with `bspc`
 - Optional: an OpenRouter API key, if you want OpenRouter models in `AI_CHAIN`
 - A spare WhatsApp number for the bot
 - A free Groq API key (one of the AIs in the chain)
