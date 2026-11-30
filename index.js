@@ -436,7 +436,13 @@ async function start() {
       await reply(
         'Command:\n!ping\n!help\n!uptime\n!ai <pertanyaan> (bisa kirim gambar)\n' +
         '!sticker (kirim gambar dengan caption ini)\n!history\n!reset\n!forget (hapus fakta tentangmu)\n!todo (daftar tugas pribadi, tiap orang punya sendiri)\n\n' +
-        'Pesan !ai dikirim ke layanan AI (Gemini, Cloudflare, dan lainnya) dan disimpan di laptop owner. !reset menghapus riwayatmu. Daftar !todo juga disimpan di laptop owner tapi daftarnya tidak dikirim ke AI (pesan yang kamu ketik tentang todo tetap lewat AI seperti pesan biasa), dan !todo kosongkan menghapus semuanya.'
+        'Pesan !ai dikirim ke layanan AI (Gemini, Cloudflare, dan lainnya) dan disimpan di laptop owner. !reset menghapus riwayatmu. Daftar !todo juga disimpan di laptop owner tapi daftarnya tidak dikirim ke AI (pesan yang kamu ketik tentang todo tetap lewat AI seperti pesan biasa), dan !todo kosongkan menghapus semuanya.' +
+        (process.env.GROUP_NOTES === 'on'
+          ? '\n\nCatatan grup: di grup, 15 pesan terakhir (maks 300 huruf per pesan, tanpa yang diawali !) dicatat di laptop owner untuk fitur tag @all. Saat ada yang men-tag semua orang, Yuri membaca catatan itu dan isinya dikirim ke layanan AI. Pesanmu tercatat walau kamu tidak bicara ke bot.'
+          : '') +
+        ((isOwner || Boolean(OWNER && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(jidNormalizedUser).includes(OWNER)))
+          ? '\n\nKhusus owner:\n!sysinfo\n!img <deskripsi>\n!dl <link YouTube>\n!ss (layar laptop)\n!ssweb <link> (screenshot web)\n!desktop [1-4]'
+          : '')
       )
     } else if (text === '!todo' || /^!todo\s/.test(text)) {
       if (!isOwner && !allow(`todo:${sender}`, 10, 60000)) return reply('Pelan-pelan, tunggu sebentar ya.')
