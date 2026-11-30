@@ -140,7 +140,8 @@ If a page cannot be opened, Yurishy says so and does not guess.
 Only `https` links work, and live streams are not allowed.
 The owner chooses where the audio goes: in this chat, in private, or saved on the laptop.
 Other people can use it only when `DL_PUBLIC=on`, and they can only choose this chat or private.
-To turn it on, set `DOWNLOADER=on`. It needs `yt-dlp` and `ffmpeg`.
+To turn it on, set `DOWNLOADER=on`. It needs `yt-dlp`.
+The bot asks for the `.m4a` audio stream and saves it as it is. It does not convert the audio.
 If the service cannot find `yt-dlp`, set `YTDLP_BIN` to its full path.
 
 ## Web page screenshot (`!ssweb`)
@@ -162,7 +163,7 @@ The address is checked only for the first link. A page can still redirect, so th
 ## Requirements
 
 - Debian (or another Linux) and Node.js 20 or newer
-- `ffmpeg` (for stickers and `!dl`): `sudo apt install ffmpeg`
+- `ffmpeg` (for stickers): `sudo apt install ffmpeg`
 - Optional: `yt-dlp` (for `!dl`) and `firefox-esr` (for `!ssweb`)
 - Optional: an X11 session (for `!ss`, `!desktop`, and the app label):
   - `!ss` needs `scrot`: `sudo apt install scrot`
