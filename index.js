@@ -1,6 +1,7 @@
 import { BOT_NAME } from './db.js'
 import { handleDl } from './dlbot.js'
 import { handleShot } from './shotbot.js'
+import { denyNotOwner } from './ownerguard.js'
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -384,7 +385,7 @@ async function start() {
       const ownerHere =
         isOwner ||
         Boolean(OWNER && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(jidNormalizedUser).includes(OWNER))
-      if (!ownerHere) return
+      if (!ownerHere) return denyNotOwner({ sender, reply, allow })
       if (!allow(`desk:${sender}`, 3, 10000)) return
       const { execFile: bspcExec } = await import('node:child_process')
       const bspc = (args) =>
@@ -490,7 +491,7 @@ async function start() {
       const mnt = Math.floor((s % 3600) / 60)
       await reply(`Laptop nyala: ${h} jam ${mnt} menit`)
     } else if (text === '!sysinfo') {
-      if (!isOwner) return reply('Command ini khusus owner.')
+      if (!isOwner) return denyNotOwner({ sender, reply, allow })
       const meminfo = fs.readFileSync('/proc/meminfo', 'utf8')
       const get = (k) => Number(meminfo.match(new RegExp(k + ':\\s+(\\d+)'))[1]) / 1024
       const total = get('MemTotal')
@@ -543,7 +544,7 @@ async function start() {
         fs.rmSync(outFile, { force: true })
       }
     } else if (/^!ss(\s|$)/i.test(text)) {
-      if (!isOwner) return reply('Command ini khusus owner.')
+      if (!isOwner) return denyNotOwner({ sender, reply, allow })
       const tungguSs = 15000 - (Date.now() - lastSs)
       if (tungguSs > 0) return reply(`Tunggu ${Math.ceil(tungguSs / 1000)} detik lagi.`)
       lastSs = Date.now()
@@ -555,7 +556,7 @@ async function start() {
         await reply('Gagal mengambil screenshot, layar tidak bisa diakses.')
       }
     } else if (text.startsWith('!img ')) {
-      if (!isOwner) return reply('Fitur ini sementara khusus owner.')
+      if (!isOwner) return denyNotOwner({ sender, reply, allow })
       const prompt = text.slice(5).trim()
       if (!prompt) return reply('Contoh: !img kucing astronot di bulan')
       if (prompt.length > 300) return reply('Deskripsi terlalu panjang (maks 300 huruf).')

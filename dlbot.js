@@ -1,5 +1,6 @@
 // dlbot.js: perintah !dl untuk Yuri (pilih tujuan, kirim audio, simpan ke laptop)
 import { parseYoutubeUrl, fetchAudio, saveToLaptop, cleanup, enqueue } from './dl.js'
+import { denyNotOwner } from './ownerguard.js'
 
 const MB = 1024 * 1024
 const pending = new Map()
@@ -91,7 +92,10 @@ export async function handleDl(c) {
   const ownerHere =
     Boolean(isOwner) ||
     Boolean(owner && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(normalize).includes(owner))
-  if (ownerHere === false && process.env.DL_PUBLIC !== 'on') return true
+  if (ownerHere === false && process.env.DL_PUBLIC !== 'on') {
+    await denyNotOwner({ sender, reply, allow })
+    return true
+  }
   if (allow(`dl:${sender}`, ownerHere ? 3 : 1, ownerHere ? 60000 : 120000) === false) {
     await reply('Pelan-pelan, tunggu sebentar ya.')
     return true

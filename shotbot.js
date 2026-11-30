@@ -1,5 +1,6 @@
 // shotbot.js: perintah !ss untuk Yuri (screenshot halaman web, owner saja)
 import { screenshot, cleanupShot, ShotError } from './shot.js'
+import { denyNotOwner } from './ownerguard.js'
 
 async function run(c, link) {
   const { sock, m, jid, reply } = c
@@ -31,7 +32,10 @@ export async function handleShot(c) {
   const ownerHere =
     Boolean(isOwner) ||
     Boolean(owner && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(normalize).includes(owner))
-  if (ownerHere === false) return true
+  if (ownerHere === false) {
+    await denyNotOwner({ sender, reply, allow })
+    return true
+  }
   if (allow(`ssweb:${sender}`, 3, 60000) === false) {
     await reply('Pelan-pelan, tunggu sebentar ya.')
     return true
