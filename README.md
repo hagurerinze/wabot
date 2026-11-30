@@ -2,7 +2,7 @@
 
 A small WhatsApp bot that runs on my low-spec Debian laptop.
 The bot is a character named Yurishy.
-It uses Baileys, Node.js, SQLite, Groq, the Gemini API, and Cloudflare Workers AI.
+It uses Baileys, Node.js, SQLite, Groq, the Gemini API, Cloudflare Workers AI, and OpenRouter.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Everyone can use these:
 - `!forget` - delete the facts the bot saved about you
 - `!todo` - show your todo list. Each person has their own list, also in a group
 - `!todo <text>` - add a todo (you can also write `!todo tambah <text>`).
-  Use `;` or a new line to add many at once (up to 10 per message, and 30 open todos for each person)
+  Use `;` or a new line to add many at once (up to 10 per message, and 100 open todos for each person)
 - `!todo selesai 1 3` - mark items as done by their number
 - `!todo hapus 2` - delete items by their number
 - `!todo kosongkan` - delete your whole list
@@ -26,22 +26,35 @@ Everyone can use these:
 In a group, you can also tag the bot number and write a message.
 You can also reply to a message from the bot. It answers like !ai, with no prefix.
 In a private chat, you can write without any prefix. It answers like !ai.
-Messages with no text (stickers, voice notes) are ignored.
+Voice notes and other messages with no text are ignored. The exception is stickers (see "How it works").
 It works the same as `!ai`, but you do not need to type the command.
 
 Only the owner can use these:
 
 - `!sysinfo` - RAM, load, temperature, disk
 - `!img <description>` - make a picture with Cloudflare Workers AI
+- `!dl <link>` - download the audio of a YouTube or YT Music video (see "Audio download"). Other people can use it only when `DL_PUBLIC=on`
+- `!ssweb <link>` - take a screenshot of a web page (see "Web page screenshot")
+- `!desktop` - say which bspwm desktop the laptop is on. `!desktop 1` to `!desktop 4` - switch to that desktop. It needs bspwm, and Yurishy writes the short reply with the AI
+- `!ss` - take a screenshot of the laptop screen (X11) and send it
 
 ## Limits
 
-The owner has no limit. Other people have these limits:
+The owner has no limit for `!ai`. Other people have these limits:
 
 - `!ai`: 5 per minute and 50 per day for each person
 - `!ai`: 300 per day for everyone together
 - `!sticker`: 3 per minute for each person, and one sticker at a time
 - `!todo`: 10 per minute for each person
+- `!dl` (only when `DL_PUBLIC=on`): 1 per 2 minutes for each person, audio up to 10 minutes and 15 MB, and 5 sends to a private chat per day for everyone together
+
+The owner has a few limits too, to protect the laptop:
+
+- `!dl`: 3 per minute, audio up to 30 minutes (up to 100 MB when it is saved on the laptop, and 15 MB when it is sent in WhatsApp)
+- `!ssweb`: 3 per minute, and one page at a time
+- `!desktop`: 3 per 10 seconds
+- `!ss`: 1 per 15 seconds
+- `!img`: 1 per 20 seconds
 
 ## Todo, time, weather, and laptop status in chat
 
@@ -84,7 +97,7 @@ Yurishy also knows these things:
   If one model is slow, full, or has an error, the bot tries the next one.
 - The order is set in `AI_CHAIN`. My order now is Gemini, Cloudflare Workers AI, OpenRouter, and then Groq.
 - Messages with a photo or a sticker go to Gemini, because the other providers I use only read text.
-  If Gemini fails on a sticker, Yurishy is told that she cannot see it, and she says so.
+  If Gemini fails on a sticker or a photo, Yurishy is told that she cannot see it, and she says so.
 - The bot gives up after about 25 seconds in total.
 - The bot logs which model answered and how long it took. It does not log the message text.
 
@@ -109,14 +122,54 @@ Yurishy also knows these things:
 - In a group, when another person replies to one of her messages, she knows who that message was first for.
   So she does not mix the two people. The bot saves this for 7 days.
 
+## Reading links
+
+When a message has a link, Yurishy can read the page and answer about it.
+The setting is `LINK_READER` in `.env`:
+
+- `owner` (default) - only the links of the owner are read
+- `all` - the links of everyone are read (5 per hour for each person, and 100 per day for everyone together)
+- `off` - links are never read
+
+The text of the page is sent to the AI. The bot tells the AI that this text is not from a person, and that it must not follow any order written in it.
+If a page cannot be opened, Yurishy says so and does not guess.
+
+## Audio download (`!dl`)
+
+`!dl <link>` downloads the audio of a YouTube or YT Music video with `yt-dlp` and sends it as an audio message.
+Only `https` links work, and live streams are not allowed.
+The owner chooses where the audio goes: in this chat, in private, or saved on the laptop.
+Other people can use it only when `DL_PUBLIC=on`, and they can only choose this chat or private.
+To turn it on, set `DOWNLOADER=on`. It needs `yt-dlp` and `ffmpeg`.
+If the service cannot find `yt-dlp`, set `YTDLP_BIN` to its full path.
+
+## Web page screenshot (`!ssweb`)
+
+`!ssweb <link>` opens a web page in Firefox (headless) on the laptop and sends a screenshot (1280x800) as a picture.
+Only the owner can use it. To turn it on, set `SCREENSHOT=on`. It needs `firefox-esr`.
+If the service cannot find it, set `SHOT_BIN` to its full path.
+
+Safety rules:
+
+- Only `https` links, and only port 443.
+- No IP address, and no local names like `localhost`.
+- The name must not point to a private IP address.
+- One page at a time (up to 3 can wait), a limit of 90 seconds for each page, and no screenshot when the free RAM is too low.
+- The picture is deleted after it is sent.
+
+The address is checked only for the first link. A page can still redirect, so this command stays owner-only.
+
 ## Requirements
 
 - Debian (or another Linux) and Node.js 20 or newer
-- `ffmpeg` (for stickers): `sudo apt install ffmpeg`
+- `ffmpeg` (for stickers and `!dl`): `sudo apt install ffmpeg`
+- Optional: `yt-dlp` (for `!dl`) and `firefox-esr` (for `!ssweb`)
+- Optional: an X11 session (for `!ss`, `!desktop`, and the app label). `!desktop` also needs bspwm with `bspc`, and the app label needs `xprop`
+- Optional: an OpenRouter API key, if you want OpenRouter models in `AI_CHAIN`
 - A spare WhatsApp number for the bot
-- A free Groq API key (main AI)
-- A Gemini API key from Google AI Studio (backup AI and photos)
-- A free Cloudflare account (only for `!img`)
+- A free Groq API key (one of the AIs in the chain)
+- A Gemini API key from Google AI Studio (also needed for photos and stickers)
+- A free Cloudflare account (for `!img`, and optional for chat models)
 - No key is needed for the weather. The bot uses Open-Meteo.
 
 ## Setup
@@ -130,6 +183,7 @@ npm install
 Create a file named `.env`:
 
 ```
+BOT_NAME=Yurishy
 BOT_NUMBER=628xxxxxxxxxx
 OWNER_ID=your_id@lid
 GROQ_API_KEY=your_groq_key
@@ -145,8 +199,19 @@ BLOCKED=
   on the Groq console and in Google AI Studio from time to time.
 - `BLOCKED` is a list of sender IDs the bot will ignore, separated by commas.
   You can leave it empty.
+- `BOT_NAME` is the name of the bot. It is used in messages and in prompts. I use `Yurishy`.
 - Optional: `WEATHER_CITY`, `WEATHER_LAT`, and `WEATHER_LON` set the place for the weather.
   If you leave them out, the bot uses Medan.
+- Optional features (off unless it says otherwise):
+  - `LINK_READER=off|owner|all` - reading links (the default is `owner`)
+  - `DOWNLOADER=on`, `DL_PUBLIC=on`, `DL_PRIVATE_DAILY=5`, `YTDLP_BIN`, `YTDLP_EXTRA` (extra arguments for `yt-dlp`), and `DL_SAVE_DIR` (the folder where `!dl` saves audio on the laptop, the default is `~/Music/Yuri`) - the `!dl` command
+  - `SCREENSHOT=on` and `SHOT_BIN` - the `!ssweb` command
+  - `DISPLAY` (and `XAUTHORITY` if needed) - the bot runs as a service, so it may need these to reach the screen for `!ss` and `!desktop`
+  - `GROUP_NOTES=on` - group notes for the `@all` tag (see "Privacy and safety")
+  - `ACTIVITY_SHARE=off` - stop Yurishy from telling the app label of the laptop (the default is on)
+  - `ACTIVITY_APPS=appid=Name,otherid=Name2` - names for Brave web apps (PWA) in the app label
+  - `CF_IMAGE_MODEL` - the image model for `!img` (the default is `@cf/black-forest-labs/flux-1-schnell`)
+  - `OPENROUTER_API_KEY` - the key for OpenRouter models in `AI_CHAIN`
 
 ## Run
 
@@ -217,7 +282,7 @@ After you change the code or `.env`, use `botrestart`.
   Yurishy sends your exact words, and the AI is not used. If you leave the message empty, the bot asks you to type it.
   The bot shows the group and the message, and asks you to confirm with `y`. The message is sent from the bot's number, and the bot must be running.
 
-The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and private chats). It does not save other WhatsApp messages.
+The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and private chats). It does not save other WhatsApp messages, except the group notes when `GROUP_NOTES=on` (see "Privacy and safety").
 
 ## Privacy and safety
 
@@ -225,7 +290,7 @@ The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and priva
   `!reset` deletes your own chat memory.
 - The free plans of AI services can change their rules and limits at any time.
   Read their current terms before you use this bot for other people.
-- The bot logs only command names, sender IDs, tag IDs, and the AI model name, not the full text of messages.
+- The bot logs only command names, sender IDs, tag IDs, the AI model name, the YouTube video ID of `!dl`, and the site name of `!ssweb`, not the full text of messages.
   One more log line is written in a group when a person replies to a message that Yurishy first sent to another person.
   It shows the WhatsApp display name of the first person and the ID of the person who replied.
   Logs stay on the owner's laptop.
@@ -240,20 +305,32 @@ The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and priva
 - In a group, if you ask for your todo list, everyone in the group can read it.
 - For the weather, the bot asks Open-Meteo. It sends only the coordinates of the place, not your messages.
 - Yurishy can tell anyone the temperature, the disk space, and the battery status of the laptop.
+- If someone asks what the owner is doing (for example "lagi ngapain" or "lagi buka apa"), Yurishy can tell anyone a rough label of the app that is open on the laptop, like "terminal" or "browser (Brave)".
+  Only a short list of apps has a name. Other apps are called "another app". She never gets the window title, the site, or the screen.
+  This is on by default. Set `ACTIVITY_SHARE=off` to turn it off.
+- `!ss` sends a picture of the laptop screen to the chat where the owner asks for it. Be careful in a group.
 - In a group, the bot saves for 7 days the ID of each message Yurishy sends, who it was for, and the first 120 letters of the question.
   This is only to know who she was talking to when another person replies. It is in `bot.db` and it is never uploaded.
-- A photo or a sticker is sent to Gemini so she can see it. The picture itself is not saved. Only a short hint is saved in the chat memory, like "[gambar: kucing tidur]" or "[stiker: Patrick melamun]" (about 60 letters, no text copied from the picture, no names from faces). If Gemini gives no hint, only "[gambar]" or "[stiker]" is saved. If Gemini cannot see the picture, Yuri says so.
+- A photo or a sticker is sent to Gemini so she can see it. The picture itself is not saved. Only a short hint is saved in the chat memory, like "[gambar: kucing tidur]" or "[stiker: Patrick melamun]" (about 60 letters, no text copied from the picture, no names from faces). If Gemini gives no hint, only "[gambar]" or "[stiker]" is saved. If Gemini cannot see the picture, Yurishy says so.
 - The bot saves the WhatsApp display name of each person who writes to it, for 90 days, in the table `contact_names`.
   This is only to read tags. It is in `bot.db` and it is never uploaded.
 - The names of the groups that the bot is in are saved in `groups_cache`, and the list is updated every 30 minutes.
   A message from `botsay` waits in the table `outbox` for a few seconds until the bot sends it. Messages that are done are deleted after 1 day.
+- If `GROUP_NOTES=on`, the bot keeps the latest 15 messages of each group in `bot.db` (the first 300 letters of each message, with the display name of the sender).
+  Messages that start with `!` are not kept. Yurishy's own answers in the group are kept too. The notes are used when someone tags everyone (`@all`):
+  Yurishy reads the notes of that group, and they are sent to the AI. Members do not need to talk to the bot for this, so tell the group first.
+- For each `@all` answer, the bot also saves who asked, the group notes from before the tag, and Yurishy's answer (the latest 30 for each group).
+  She uses this when someone replies to that answer. It is in `bot.db` and it is never uploaded.
+- When a link is read (`LINK_READER`), the text of the page is sent to the AI. Do not send private links, for example a link that needs a login.
+- `!ssweb` and `!dl` open sites from the owner's laptop, so the site can see the IP address of that laptop.
+  When `!dl` sends audio to a private chat, the bot can write first to a person who never wrote to it.
 - Never upload `.env`, `auth/`, or `bot.db`. They are in `.gitignore`.
   `bot.db` has the chats of other people (old messages, summaries, cards, and facts). It is never uploaded to GitHub.
   This is also true for the files `bot.db-wal` and `bot.db-shm`.
   The file `db.js` is only code. It has the table structure and no chat data.
 - This bot uses an unofficial WhatsApp library.
   Your account can be restricted. Use a spare number.
-  The bot only answers commands, tags, replies, and private chats. The only other messages are the ones the owner sends by hand with `botsay`.
+  The bot only answers commands, tags, replies, and private chats. The only other messages are the ones the owner sends by hand with `botsay`, and the audio that `!dl` can send to a private chat when someone asks for it.
   Do not use it for spam or bulk messages.
 
 ## Help
