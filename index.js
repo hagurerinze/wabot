@@ -1,3 +1,4 @@
+import { noteMsg, shouldQuote } from './quotectl.js'
 import { BOT_NAME } from './db.js'
 import { handleDl } from './dlbot.js'
 import { handleShot } from './shotbot.js'
@@ -313,7 +314,9 @@ async function start() {
     // di grup, riwayat dipisah per orang
     const key = jid.endsWith('@g.us') ? `${jid}|${sender}` : jid
 
-    const reply = (t) => sock.sendMessage(jid, { text: t }, { quoted: m })
+    noteMsg(jid, sender)
+    const quoteOpt = () => (shouldQuote(jid, sender) ? { quoted: m } : undefined)
+    const reply = (t) => sock.sendMessage(jid, { text: t }, quoteOpt())
     const replyMulti = async (t) => {
       let parts = String(t || '')
         .split(/^\s*\[next\]\s*$/gim)
@@ -330,7 +333,7 @@ async function start() {
           try { await sock.sendPresenceUpdate('composing', jid) } catch {}
           await new Promise((r) => setTimeout(r, Math.min(2000, 600 + parts[i].length * 30)))
         }
-        const ri = await sock.sendMessage(jid, { text: parts[i] }, i === 0 ? { quoted: m } : undefined)
+        const ri = await sock.sendMessage(jid, { text: parts[i] }, i === 0 ? quoteOpt() : undefined)
         if (ri?.key?.id) ids.push(ri.key.id)
       }
       try { await sock.sendPresenceUpdate('paused', jid) } catch {}
