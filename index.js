@@ -19,6 +19,7 @@ import { promisify } from 'util'
 import { extractImageHint } from './imghint.js'
 import { saveMessage, getHistory, clearHistory, countMessages, getOldest, deleteMessages, getSummary, saveSummary, getFacts, addFacts, deleteFacts, getSelfNotes, saveSelfNotes, addProposals, getProposalDecisions, addTodos, listTodos, finishTodos, removeTodos, clearTodos, addEpisode, findEpisodes, saveSent, findSent, saveGroups, pendingOutbox, markOutbox, saveName, getNames, TODO_MAX, recordGroupMsg, getGroupRecent, saveGroupTag, getGroupTags, findGroupTagByMsg } from './db.js'
 import { askGemini, summarizeChat, extractFacts, reflectOnChat, makeEpisode } from './ai.js'
+import { prosesBalasan, getKonteksLokasi } from './lokasi.js'
 import { getWeather } from './weather.js'
 import { getSelfStatus } from './selfstat.js'
 import { getActivity, takeScreenshot } from './activity.js'
@@ -663,7 +664,7 @@ async function start() {
           }
         }
         const imgHints = []
-        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, imgHints, weather, selfstat, activity, memories, links, groupContext }]
+        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, imgHints, weather, selfstat, activity, memories, links, groupContext, lokasi: getKonteksLokasi(Boolean(isOwner)) }]
         let answer
         let sawImage = Boolean(image)
         try {
@@ -680,6 +681,7 @@ async function start() {
         // buang penanda [[GAMBAR: ...]]; petunjuk dipakai hanya kalau gambar benar-benar terlihat
         const imgOut = extractImageHint(answer)
         answer = imgOut.text
+        answer = prosesBalasan(Boolean(isOwner), answer)
         const imgHint = imgHints.length ? imgHints[imgHints.length - 1] : imgOut.hint
         const storedSave = sawImage && imgHint
           ? stored.replace(/^\[(stiker|gambar)\]/, (_, k) => `[${k}: ${imgHint}]`)
