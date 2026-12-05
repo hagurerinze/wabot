@@ -37,6 +37,7 @@ Only the owner can use these:
 - `!ssweb <link>` - take a screenshot of a web page (see "Web page screenshot")
 - `!desktop` - say which bspwm desktop the laptop is on. `!desktop 1` to `!desktop 4` - switch to that desktop. It needs bspwm, and Yurishy writes the short reply with the AI
 - `!ss` - take a screenshot of the laptop screen (X11) and send it
+- `!cam` - takes a photo with the laptop camera. Turn on with CAMERA=on in .env.
 
 ## Limits
 
