@@ -246,7 +246,7 @@ async function start() {
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
       if (code !== DisconnectReason.loggedOut) {
-        console.log('Terputus, mencoba konek lagi...')
+        console.log('Terputus (kode ' + code + '), mencoba konek lagi...')
         start()
       } else {
         console.log('Logout. Hapus folder auth lalu jalankan ulang.')
@@ -255,6 +255,10 @@ async function start() {
   })
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    console.log('UPSERT', type, messages.length, messages.map((x) =>
+      (x.key.fromMe ? 'me' : 'in') + ':' + (x.key.remoteJid.endsWith('@g.us') ? 'g' : 'dm') + ':' +
+      (Object.keys(x.message || {})[0] || 'kosong') + ':' +
+      Math.round(Date.now() / 1000 - Number(x.messageTimestamp)) + 's').join(' '))
     if (type !== 'notify') return
     const m = messages[0]
     if (!m.message || m.key.fromMe) return
