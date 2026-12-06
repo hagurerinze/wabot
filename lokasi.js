@@ -113,4 +113,11 @@ export function getKonteksLokasi(ownerOk) {
     + '. Jawab pesannya seperti biasa, lalu tanyakan sekali dengan santai dia lagi di mana.' + PETUNJUK
 }
 
+// Label lokasi tanpa efek samping (tidak memicu pertanyaan lokasi). Dipakai komentar !cam.
+export function getLabelLokasi(ownerOk) {
+  if (s.kunci === null || ownerOk !== true) return null
+  const h = hitung()
+  return h.label ? { label: h.label, sumber: h.sumber } : null
+}
+
 mulaiLokasi()

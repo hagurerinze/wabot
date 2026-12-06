@@ -1,6 +1,7 @@
 // cambot.js: perintah !cam (foto dari webcam laptop, owner saja)
 import { takePhoto, cleanupPhoto, CamError } from './cam.js'
 import { denyNotOwner } from './ownerguard.js'
+import { teksCadangan, pilihBentuk } from './komentar.js'
 
 const CMD_RE = /^!cam(\s|$)/
 
@@ -42,8 +43,21 @@ async function run(c) {
     const r = await takePhoto()
     file = r.file
     console.log('cam: selesai', r.bytes, 'byte', r.ms, 'ms')
-    await sock.sendMessage(jid, { image: { url: r.file } }, { quoted: m })
-    console.log('cam: terkirim')
+    const { teks, sumber } = teksCadangan(true)
+    const bentuk = pilihBentuk(Boolean(teks))
+    const img = { image: { url: r.file } }
+    if (bentuk === 'caption') img.caption = teks
+    await sock.sendMessage(jid, img, { quoted: m })
+    if (bentuk === 'terpisah') {
+      try {
+        try { await sock.sendPresenceUpdate('composing', jid) } catch {}
+        await new Promise((ok) => setTimeout(ok, 1200 + Math.random() * 1800))
+        await sock.sendMessage(jid, { text: teks })
+      } catch (e) {
+        console.error('cam: komentar gagal', e.message)
+      }
+    }
+    console.log('cam: terkirim', 'bentuk=' + bentuk, 'sumber=' + (sumber || '-'))
   } catch (e) {
     console.error('cam:', e.kind || '-', e.message)
     try { await reply(wording(e)) } catch {}
