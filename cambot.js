@@ -2,6 +2,8 @@
 import { takePhoto, cleanupPhoto, CamError } from './cam.js'
 import { denyNotOwner } from './ownerguard.js'
 import { teksCadangan, pilihBentuk } from './komentar.js'
+import { komentarAI } from './komentarai.js'
+import { getLabelLokasi } from './lokasi.js'
 
 const CMD_RE = /^!cam(\s|$)/
 
@@ -43,21 +45,48 @@ async function run(c) {
     const r = await takePhoto()
     file = r.file
     console.log('cam: selesai', r.bytes, 'byte', r.ms, 'ms')
-    const { teks, sumber } = teksCadangan(true)
-    const bentuk = pilihBentuk(Boolean(teks))
-    const img = { image: { url: r.file } }
-    if (bentuk === 'caption') img.caption = teks
-    await sock.sendMessage(jid, img, { quoted: m })
-    if (bentuk === 'terpisah') {
-      try {
-        try { await sock.sendPresenceUpdate('composing', jid) } catch {}
-        await new Promise((ok) => setTimeout(ok, 1200 + Math.random() * 1800))
-        await sock.sendMessage(jid, { text: teks })
-      } catch (e) {
-        console.error('cam: komentar gagal', e.message)
+    const fb = teksCadangan(true)
+    const lok = getLabelLokasi(true)
+    const bentuk = pilihBentuk(Boolean(fb.teks) || process.env.CAM_AI === 'on')
+    const kirimFoto = (caption) => {
+      const img = { image: { url: r.file } }
+      if (caption) img.caption = caption
+      return sock.sendMessage(jid, img, { quoted: m })
+    }
+    const tanyaAI = async (batasMs) => {
+      const t0 = Date.now()
+      const t = await komentarAI({
+        askGemini: c.askGemini, getSelfNotes: c.getSelfNotes, file: r.file,
+        label: lok ? lok.label : null, sumber: lok ? lok.sumber : null, totalMs: batasMs,
+      })
+      console.log('cam: ai', t ? 'ok' : 'kosong', Date.now() - t0, 'ms')
+      return t
+    }
+    let teks = ''
+    let sumber = '-'
+    if (bentuk === 'caption') {
+      const ai = await tanyaAI(Number(process.env.CAM_AI_CAPTION_MS) || 8000)
+      teks = ai || fb.teks
+      sumber = ai ? 'ai' : (fb.sumber || '-')
+      await kirimFoto(teks)
+    } else {
+      await kirimFoto('')
+      if (bentuk === 'terpisah') {
+        try {
+          try { await sock.sendPresenceUpdate('composing', jid) } catch {}
+          const ai = await tanyaAI(Number(process.env.CAM_AI_MS) || 15000)
+          teks = ai || fb.teks
+          sumber = ai ? 'ai' : (fb.sumber || '-')
+          if (teks) {
+            if (!ai) await new Promise((ok) => setTimeout(ok, 1200 + Math.random() * 1800))
+            await sock.sendMessage(jid, { text: teks })
+          }
+        } catch (e) {
+          console.error('cam: komentar gagal', e.message)
+        }
       }
     }
-    console.log('cam: terkirim', 'bentuk=' + bentuk, 'sumber=' + (sumber || '-'))
+    console.log('cam: terkirim', 'bentuk=' + bentuk, 'sumber=' + sumber)
   } catch (e) {
     console.error('cam:', e.kind || '-', e.message)
     try { await reply(wording(e)) } catch {}

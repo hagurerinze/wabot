@@ -35,9 +35,9 @@ Only the owner can use these:
 - `!img <description>` - make a picture with Cloudflare Workers AI
 - `!dl <link>` - download the audio of a YouTube or YT Music video (see "Audio download"). Other people can use it only when `DL_PUBLIC=on`
 - `!ssweb <link>` - take a screenshot of a web page (see "Web page screenshot")
+- `!cam` - take a photo with the laptop camera (see "Camera photo")
 - `!desktop` - say which bspwm desktop the laptop is on. `!desktop 1` to `!desktop 4` - switch to that desktop. It needs bspwm, and Yurishy writes the short reply with the AI
 - `!ss` - take a screenshot of the laptop screen (X11) and send it
-- `!cam` - takes a photo with the laptop camera. Turn on with CAMERA=on in .env.
 
 ## Limits
 
@@ -53,11 +53,12 @@ The owner has a few limits too, to protect the laptop:
 
 - `!dl`: 3 per minute, audio up to 30 minutes (up to 100 MB when it is saved on the laptop, and 15 MB when it is sent in WhatsApp)
 - `!ssweb`: 3 per minute, and one page at a time
+- `!cam`: one photo every 30 seconds, and one at a time
 - `!desktop`: 3 per 10 seconds
 - `!ss`: 1 per 15 seconds
 - `!img`: 1 per 20 seconds
 
-When someone who is not the owner uses an owner command (`!sysinfo`, `!img`, `!dl`, `!ss`, `!ssweb`, or `!desktop`), Yurishy answers "Command ini khusus owner."
+When someone who is not the owner uses an owner command (`!sysinfo`, `!img`, `!dl`, `!ss`, `!ssweb`, `!desktop`, or `!cam`), Yurishy answers "Command ini khusus owner."
 If the same person tries again in the same minute, she answers with one short joke. After that she says nothing until the minute is over.
 The count is for each person, and all commands share it. `!dl` is an owner command only when `DL_PUBLIC` is off.
 
@@ -165,11 +166,31 @@ Safety rules:
 
 The address is checked only for the first link. A page can still redirect, so this command stays owner-only.
 
+## Camera photo (`!cam`)
+
+`!cam` takes one photo with the laptop camera and sends it as a reply. Only the owner can use it. It works in groups too.
+To turn it on, set `CAMERA=on`. It needs `ffmpeg` and a camera at `/dev/video0`. The photo file is deleted right after it is sent.
+
+The reply is not always the same. It can be a photo only, a photo with a caption, or a photo and then a comment.
+If `CAM_AI=on`, the AI looks at the photo and writes the comment, so the photo is sent to Gemini.
+If the AI is too slow or fails, a short line from the WiFi location is used. If the location is not known, only the photo is sent.
+
+If the camera is busy, or you send `!cam` right after a photo, the bot answers with a short line like "lagi dipake" or "baru aja dipake".
+
+Optional settings in `.env`:
+
+- `CAM_DEVICE` - the camera, default `/dev/video0`
+- `CAM_SKIP_FRAMES` - how many frames to skip before the photo, default `20` (the first frames are dark)
+- `CAM_BOBOT` - the chances for "photo then comment", "caption", and "photo only", default `45,40,15`
+- `CAM_COOLDOWN_MS` - the time between two photos, default `30000`
+- `CAM_AI_CAPTION_MS` and `CAM_AI_MS` - how long the AI may take for a caption or for a comment, default `8000` and `15000`
+- `CAM_TMP_DIR`, `CAM_FFMPEG_BIN`, and `CAM_TIMEOUT_MS` - the temp folder, the ffmpeg path, and the camera timeout
+
 ## Requirements
 
 - Debian (or another Linux) and Node.js 20 or newer
-- `ffmpeg` (for stickers): `sudo apt install ffmpeg`
-- Optional: `yt-dlp` (for `!dl`) and `firefox-esr` (for `!ssweb`)
+- `ffmpeg` (for stickers and for `!cam`): `sudo apt install ffmpeg`
+- Optional: `yt-dlp` (for `!dl`), `firefox-esr` (for `!ssweb`), and a camera (for `!cam`)
 - Optional: an X11 session (for `!ss`, `!desktop`, and the app label):
   - `!ss` needs `scrot`: `sudo apt install scrot`
   - the app label needs `xprop`: `sudo apt install x11-utils`
@@ -215,6 +236,8 @@ BLOCKED=
   - `LINK_READER=off|owner|all` - reading links (the default is `owner`)
   - `DOWNLOADER=on`, `DL_PUBLIC=on`, `DL_PRIVATE_DAILY=5`, `YTDLP_BIN`, `YTDLP_EXTRA` (extra arguments for `yt-dlp`), and `DL_SAVE_DIR` (the folder where `!dl` saves audio on the laptop, the default is `~/Music/Yuri`) - the `!dl` command
   - `SCREENSHOT=on` and `SHOT_BIN` - the `!ssweb` command
+  - `CAMERA=on` - the `!cam` command (see "Camera photo")
+  - `CAM_AI=on` - the AI looks at the photo and writes the comment (the photo is sent to Gemini)
   - `DISPLAY` (and `XAUTHORITY` if needed) - the bot runs as a service, so it may need these to reach the screen for `!ss` and `!desktop`
   - `GROUP_NOTES=on` - group notes for the `@all` tag (see "Privacy and safety")
   - `ACTIVITY_SHARE=off` - stop Yurishy from telling the app label of the laptop (the default is on)
@@ -332,6 +355,7 @@ The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and priva
   She uses this when someone replies to that answer. It is in `bot.db` and it is never uploaded.
 - When a link is read (`LINK_READER`), the text of the page is sent to the AI. Do not send private links, for example a link that needs a login.
 - `!ssweb` and `!dl` open sites from the owner's laptop, so the site can see the IP address of that laptop.
+- `!cam` takes a photo with the laptop camera and sends it to the chat where the command was typed. Only the owner can use it. If `CAM_AI=on`, the photo is also sent to Gemini.
   When `!dl` sends audio to a private chat, the bot can write first to a person who never wrote to it.
 - Never upload `.env`, `auth/`, or `bot.db`. They are in `.gitignore`.
   `bot.db` has the chats of other people (old messages, summaries, cards, and facts). It is never uploaded to GitHub.

@@ -215,7 +215,7 @@ export async function askGemini(history, image, who, summary, facts, notes, opts
 
   for (const { provider, model } of CHAIN) {
     if (canUse(provider, image) === false) continue
-    const left = TOTAL_MS - (Date.now() - started)
+    const left = (Number(opts.totalMs) || TOTAL_MS) - (Date.now() - started)
     if (left < 3000) break
     const timeout = Math.min(TIMEOUTS[provider] || 10000, left)
     try {
