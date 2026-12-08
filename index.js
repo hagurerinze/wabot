@@ -451,9 +451,7 @@ async function start() {
         (process.env.GROUP_NOTES === 'on'
           ? '\n\nCatatan grup: di grup, 15 pesan terakhir (maks 300 huruf per pesan, tanpa yang diawali !) dicatat di laptop owner untuk fitur tag @all. Saat ada yang men-tag semua orang, Yuri membaca catatan itu dan isinya dikirim ke layanan AI. Pesanmu tercatat walau kamu tidak bicara ke bot.'
           : '') +
-        ((isOwner || Boolean(OWNER && [m.key.participantAlt, m.key.remoteJidAlt].filter(Boolean).map(jidNormalizedUser).includes(OWNER)))
-          ? '\n\nKhusus owner:\n!sysinfo\n!img <deskripsi>\n!dl <link YouTube>\n!ss (layar laptop)\n!ssweb <link> (screenshot web)\n!desktop [1-4]\n!cam (foto kamera laptop)'
-          : '')
+        '\n\nKhusus owner:\n!sysinfo\n!img <deskripsi>\n!dl <link YouTube>\n!ss (layar laptop)\n!ssweb <link> (screenshot web)\n!desktop [1-4]\n!cam (foto kamera laptop)'
       )
     } else if (text === '!todo' || /^!todo\s/.test(text)) {
       if (!isOwner && !allow(`todo:${sender}`, 10, 60000)) return reply('Pelan-pelan, tunggu sebentar ya.')
