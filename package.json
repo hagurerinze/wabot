@@ -10,7 +10,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@whiskeysockets/baileys": "^7.1.0",
     "better-sqlite3": "^11.10.0",
     "pino": "^10.4.0"
   },
