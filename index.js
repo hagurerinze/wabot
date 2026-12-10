@@ -4,6 +4,7 @@ import { handleDl } from './dlbot.js'
 import { handleShot } from './shotbot.js'
 import { handleCam } from './cambot.js'
 import { handleTerm } from './termbot.js'
+import { shouldIgnoreJid } from './groupallow.js'
 import { denyNotOwner } from './ownerguard.js'
 import makeWASocket, {
   useMultiFileAuthState,
@@ -189,6 +190,7 @@ async function start() {
     version,
     auth: state,
     logger: pino({ level: 'silent' }),
+    shouldIgnoreJid,
   })
 
   // Login pakai pairing code (tanpa QR)
