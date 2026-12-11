@@ -204,7 +204,7 @@ Safety limits:
 - One line only, up to 500 characters.
 - You have 60 seconds to answer. After that it is cancelled.
 - The bot checks that the terminal still has the focus before it presses Enter.
-- The bot does not type while the laptop is in use (it waits for 3 seconds without keyboard or mouse). `TERM_IDLE_MS=0` turns this off.
+- If you used the keyboard or mouse in the last 3 seconds, the bot says "Laptopnya lagi dipake, coba lagi bentar." and types nothing. You can send the command again. `TERM_IDLE_MS=0` turns this off.
 - The text goes through the clipboard, so your clipboard is overwritten.
 
 Optional settings in `.env`:
@@ -212,7 +212,7 @@ Optional settings in `.env`:
 - `TERM_CLASS` and `TERM_BIN` - the terminal window class and the program to start, default `xfce4-terminal`
 - `TERM_CONFIRM_MS` - how long the bot waits for your answer, default `60000`
 - `TERM_IDLE_MS` - the "laptop is in use" guard, default `3000`, `0` turns it off
-- `TERM_TAB_MS` and `TERM_NEW_MS` - how long to wait after a new tab or a new window opens, default `1000` and `900`
+- `TERM_TAB_MS` and `TERM_NEW_MS` - how long to wait after a new tab or a new window opens, before the bot checks the focus and pastes, default `1000` and `900`
 - `TERM_OPEN_TIMEOUT_MS` - how long to wait for the terminal to show up, default `6000`
 - `XINPUT_TIMEOUT_MS` - the timeout for the X11 helper commands, default `4000`
 
