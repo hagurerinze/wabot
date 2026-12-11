@@ -186,6 +186,77 @@ Optional settings in `.env`:
 - `CAM_AI_CAPTION_MS` and `CAM_AI_MS` - how long the AI may take for a caption or for a comment, default `8000` and `15000`
 - `CAM_TMP_DIR`, `CAM_FFMPEG_BIN`, and `CAM_TIMEOUT_MS` - the temp folder, the ffmpeg path, and the camera timeout
 
+## Control the terminal (`!term`)
+
+`!term <text>` types a line into a terminal on the laptop. Only the owner can use it.
+It is off by default. To turn it on, set `TERMCTL=on`. It needs an X11 session, `xfce4-terminal`, `xdotool`, `xclip`, and `xprop`.
+
+How it works:
+
+1. You send `!term <text>`.
+2. The bot opens a new tab in `xfce4-terminal` on the desktop you are using now (or a new window if there is no terminal there). It pastes your text, but it does **not** press Enter.
+3. The bot asks "udh yakin?".
+4. If you answer yes, the bot checks the focus again, presses Enter, and says "done enter". Yes words are "ya", "iya", "ok", a thumbs up, and some more. You can start the answer with `!ai`.
+5. A clear no ("ga", "gak", "nggak", "batal") cancels it, and the bot eats that message. Any other message also cancels, but then it is handled as a normal chat message.
+
+Safety limits:
+
+- One line only, up to 500 characters.
+- You have 60 seconds to answer. After that it is cancelled.
+- The bot checks that the terminal still has the focus before it presses Enter.
+- The bot does not type while the laptop is in use (it waits for 3 seconds without keyboard or mouse). `TERM_IDLE_MS=0` turns this off.
+- The text goes through the clipboard, so your clipboard is overwritten.
+
+Optional settings in `.env`:
+
+- `TERM_CLASS` and `TERM_BIN` - the terminal window class and the program to start, default `xfce4-terminal`
+- `TERM_CONFIRM_MS` - how long the bot waits for your answer, default `60000`
+- `TERM_IDLE_MS` - the "laptop is in use" guard, default `3000`, `0` turns it off
+- `TERM_TAB_MS` and `TERM_NEW_MS` - how long to wait after a new tab or a new window opens, default `1000` and `900`
+- `TERM_OPEN_TIMEOUT_MS` - how long to wait for the terminal to show up, default `6000`
+- `XINPUT_TIMEOUT_MS` - the timeout for the X11 helper commands, default `4000`
+
+## Allowed groups (`GROUP_ALLOW`)
+
+If the bot's number is in many groups, you can tell it to only use some of them.
+Set `GROUP_ALLOW` to the group ids, separated by commas:
+
+```
+GROUP_ALLOW=1203630xxxxxxxxx@g.us,1203630yyyyyyyyy@g.us
+```
+
+- If `GROUP_ALLOW` is empty, this feature is off and every group works as usual.
+- Private chats are never affected. Only ids that end with `@g.us` are checked.
+- Messages from other groups are dropped before they are decrypted. This also makes the message queue shorter after the laptop was off for a long time.
+- The log shows `groupallow: aktif...` at start, and sometimes `groupallow: diabaikan N node | teratas: ...` with the groups that were ignored most.
+- You can find the group ids in the `group_recent` table of `bot.db`.
+- Note: the bot cannot see anything from an ignored group. If you add a group later, the first message of some people may not be readable.
+
+## Link the bot number (`link.js`)
+
+`link.js` links the bot's number to WhatsApp. You can choose a QR code or a pairing code.
+
+```
+node --env-file=.env link.js          # asks: code or QR
+node --env-file=.env link.js code     # pairing code
+node --env-file=.env link.js qr       # QR code
+```
+
+- The result is saved in a new folder, `auth-new`. The `auth` folder that the bot uses is not touched.
+- Pairing code mode uses `BOT_NUMBER` from `.env`. QR mode needs `qrencode`: `sudo apt install qrencode`.
+- One run is one try. If the connection drops, run it again. This way the code on your phone does not become old.
+- If a try fails, your phone can keep a half-linked device (stuck on "keep open app to sync"). Remove it in WhatsApp under Linked devices.
+- After it works, use the new session like this (keep the old folder for a few days):
+
+```
+mv auth auth.old-DATE
+mv auth-new auth
+```
+
+- `auth-new` has the session keys. It is in `.gitignore`. Never upload it.
+- Optional settings: `LINK_DIR` (the folder, default `auth-new`), `LINK_TIMEOUT_MS` (default `300000`), and `LINK_DEBUG` (any value shows the debug log).
+- If the bot starts without a linked session, it prints a short message that tells you to run `link.js`.
+
 ## Requirements
 
 - Debian (or another Linux) and Node.js 20 or newer
@@ -195,6 +266,8 @@ Optional settings in `.env`:
   - `!ss` needs `scrot`: `sudo apt install scrot`
   - the app label needs `xprop`: `sudo apt install x11-utils`
   - `!desktop` needs bspwm with `bspc`
+  - `!term` needs `xdotool`, `xclip`, `x11-utils` (for `xprop`), and `xfce4-terminal`
+- Optional: `qrencode` (for `link.js` in QR mode): `sudo apt install qrencode`
 - Optional: an OpenRouter API key, if you want OpenRouter models in `AI_CHAIN`
 - A spare WhatsApp number for the bot
 - A free Groq API key (one of the AIs in the chain)
