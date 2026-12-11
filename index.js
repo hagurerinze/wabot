@@ -180,6 +180,7 @@ async function compactChat(key, person) {
 
 let outboxTimer = null
 let groupsTimer = null
+let warnedUnlinked = false
 
 process.on('unhandledRejection', (e) => console.log('Error (diabaikan):', e?.message || e))
 async function start() {
@@ -193,16 +194,12 @@ async function start() {
     shouldIgnoreJid,
   })
 
-  // Login pakai pairing code (tanpa QR)
-  if (!sock.authState.creds.registered) {
-    setTimeout(async () => {
-      try {
-        const code = await sock.requestPairingCode(PHONE)
-        console.log('Kode pairing:', code)
-      } catch (e) {
-        console.log('Gagal minta kode pairing:', e.message)
-      }
-    }, 3000)
+  // Penautan nomor dilakukan lewat link.js (kode pairing atau QR), bukan dari sini.
+  // Memanggil requestPairingCode pada sesi yang sudah tertaut bisa merusak creds.
+  // Tanda sudah tertaut: creds.account (creds.registered hanya terisi di mode kode, tidak di mode QR).
+  if (!sock.authState.creds.account && !warnedUnlinked) {
+    warnedUnlinked = true
+    console.log('Belum tertaut ke WhatsApp. Hentikan bot, lalu jalankan: node --env-file=.env link.js')
   }
 
   sock.ev.on('creds.update', saveCreds)
