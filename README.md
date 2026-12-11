@@ -256,6 +256,8 @@ mv auth-new auth
 - `auth-new` has the session keys. It is in `.gitignore`. Never upload it.
 - Optional settings: `LINK_DIR` (the folder, default `auth-new`), `LINK_TIMEOUT_MS` (default `300000`), and `LINK_DEBUG` (any value shows the debug log).
 - If the bot starts without a linked session, it prints a short message that tells you to run `link.js`.
+- Use `link.js` also when the bot was off for a long time (weeks) and now does not answer. The old session can get stuck on a long queue of old messages. A new link starts clean, and it worked for us after 13 days offline. `bot.db` is not touched, so the bot keeps its memory.
+- After the new session works, remove the old device in WhatsApp under Linked devices. WhatsApp allows only a few linked devices.
 
 ## Requirements
 
