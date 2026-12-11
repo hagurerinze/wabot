@@ -204,7 +204,7 @@ Safety limits:
 - One line only, up to 500 characters.
 - You have 60 seconds to answer. After that it is cancelled.
 - The bot checks that the terminal still has the focus before it presses Enter.
-- If you used the keyboard or mouse in the last 3 seconds, the bot says "Laptopnya lagi dipake, coba lagi bentar." and types nothing. You can send the command again. `TERM_IDLE_MS=0` turns this off.
+- If you used the keyboard or mouse in the last 3 seconds, the bot says "Laptopnya lagi dipake, coba lagi bentar." and types nothing. You can send the command again. This needs `xprintidle`. If it is not installed, the guard does nothing. `TERM_IDLE_MS=0` turns this off.
 - The text goes through the clipboard, so your clipboard is overwritten.
 
 Optional settings in `.env`:
@@ -267,6 +267,7 @@ mv auth-new auth
   - the app label needs `xprop`: `sudo apt install x11-utils`
   - `!desktop` needs bspwm with `bspc`
   - `!term` needs `xdotool`, `xclip`, `x11-utils` (for `xprop`), and `xfce4-terminal`
+  - `!term` also uses `xprintidle` for the idle guard. Without it, the guard does nothing: `sudo apt install xprintidle`
 - Optional: `qrencode` (for `link.js` in QR mode): `sudo apt install qrencode`
 - Optional: an OpenRouter API key, if you want OpenRouter models in `AI_CHAIN`
 - A spare WhatsApp number for the bot
