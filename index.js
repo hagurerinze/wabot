@@ -204,7 +204,11 @@ async function start() {
 
   sock.ev.on('creds.update', saveCreds)
 
-  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  const startedAt = Date.now()
+  sock.ev.on('connection.update', ({ connection, lastDisconnect, receivedPendingNotifications }) => {
+    if (receivedPendingNotifications) {
+      console.log('antrean offline: server selesai mengirim, ' + Math.round((Date.now() - startedAt) / 1000) + ' detik sejak koneksi dibuat')
+    }
     if (connection === 'open') {
       console.log('Bot terhubung')
       const refreshGroups = async () => {
