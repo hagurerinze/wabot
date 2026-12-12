@@ -259,6 +259,16 @@ mv auth-new auth
 - Use `link.js` also when the bot was off for a long time (weeks) and now does not answer. The old session can get stuck on a long queue of old messages. A new link starts clean, and it worked for us after 13 days offline. `bot.db` is not touched, so the bot keeps its memory.
 - After the new session works, remove the old device in WhatsApp under Linked devices. WhatsApp allows only a few linked devices.
 
+## Reading the log
+
+When the bot starts, WhatsApp can send messages that came while the bot was off. This is the offline queue. These log lines help you see what is happening:
+
+- `antrean offline: server selesai mengirim, N detik sejak koneksi dibuat` means the server has finished sending the offline queue. The bot may still be working through it. This line can appear before `Bot terhubung`.
+- `ringkasan 10s: append 37 (kosong 2), pesan terakhir 2026-12-09 14:02` is printed every 10 seconds, but only when there were events. The word before the number is the event type (`append` is the offline queue). `kosong` is how many of those messages had no content. The date is the newest message date in that group, in the laptop time zone.
+- `UPSERT notify ...` is a live message. Each live message has its own line. The number with `s` is the age of the message in seconds. It grows by itself, so it does not show progress.
+
+How to read it: if the date in `ringkasan` keeps moving forward, the queue is moving. If it moves only a few seconds each minute, the queue may be stuck. If the bot also does not answer new messages, use `link.js` (see above).
+
 ## Requirements
 
 - Debian (or another Linux) and Node.js 20 or newer
