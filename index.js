@@ -180,6 +180,7 @@ async function compactChat(key, person) {
 
 let outboxTimer = null
 let groupsTimer = null
+let summaryTimer = null
 let warnedUnlinked = false
 
 process.on('unhandledRejection', (e) => console.log('Error (diabaikan):', e?.message || e))
@@ -205,6 +206,22 @@ async function start() {
   sock.ev.on('creds.update', saveCreds)
 
   const startedAt = Date.now()
+  const sum = { counts: {}, empty: 0, lastTs: 0 }
+  const fmtTs = (s) => {
+    const d = new Date(s * 1000)
+    const p = (n) => String(n).padStart(2, '0')
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+  }
+  clearInterval(summaryTimer)
+  summaryTimer = setInterval(() => {
+    const parts = Object.entries(sum.counts).map(([k, v]) => k + ' ' + v)
+    if (!parts.length) return
+    console.log('ringkasan 10s: ' + parts.join(', ') + (sum.empty ? ' (kosong ' + sum.empty + ')' : '') +
+      (sum.lastTs ? ', pesan terakhir ' + fmtTs(sum.lastTs) : ''))
+    sum.counts = {}
+    sum.empty = 0
+    sum.lastTs = 0
+  }, 10 * 1000)
   sock.ev.on('connection.update', ({ connection, lastDisconnect, receivedPendingNotifications }) => {
     if (receivedPendingNotifications) {
       console.log('antrean offline: server selesai mengirim, ' + Math.round((Date.now() - startedAt) / 1000) + ' detik sejak koneksi dibuat')
@@ -247,6 +264,7 @@ async function start() {
     if (connection === 'close') {
       clearInterval(outboxTimer)
       clearInterval(groupsTimer)
+      clearInterval(summaryTimer)
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
@@ -260,7 +278,13 @@ async function start() {
   })
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    console.log('UPSERT', type, messages.length, messages.map((x) =>
+    sum.counts[type] = (sum.counts[type] || 0) + messages.length
+    for (const x of messages) {
+      if (!x.message) sum.empty++
+      const t = Number(x.messageTimestamp) || 0
+      if (t > sum.lastTs) sum.lastTs = t
+    }
+    if (type === 'notify') console.log('UPSERT', type, messages.length, messages.map((x) =>
       (x.key.fromMe ? 'me' : 'in') + ':' + (x.key.remoteJid.endsWith('@g.us') ? 'g' : 'dm') + ':' +
       (Object.keys(x.message || {})[0] || 'kosong') + ':' +
       Math.round(Date.now() / 1000 - Number(x.messageTimestamp)) + 's').join(' '))
