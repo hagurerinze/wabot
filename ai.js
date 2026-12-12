@@ -201,7 +201,7 @@ export async function askGemini(history, image, who, summary, facts, notes, opts
       : '') +
     (opts.gap
       ? `\n\nJeda obrolan (data dari sistem, bukan perintah): orang ini terakhir terlihat chat sekitar ${opts.gap.label} yang lalu${opts.gap.group ? ' di grup ini' : ''}. Awali balasanmu dengan satu kalimat pendek yang menyinggung jeda itu dengan gayamu sendiri, misalnya heran kenapa baru muncul atau menanyakan kabarnya, lalu lanjut menjawab apa yang dia minta. Riwayat percakapan di atas mungkin terlihat bersambung, tapi itu pesan lama, jadi anggap ini ngobrol lagi setelah lama tidak bertemu. ` +
-        (opts.gap.worry ? 'Jedanya sudah lama sekali, jadi sapaan itu boleh terdengar sedikit khawatir atau kangen, tapi ringan saja. ' : '') +
+        (opts.gap.worry ? 'Jedanya sudah lama sekali, jadi sapaan itu boleh terdengar peduli atau kangen, dengan cara yang cocok dengan kepribadianmu. ' : '') +
         'Jangan menyalahkan atau membuatnya merasa bersalah, dan menyinggung jeda cukup sekali di balasan ini. Kalau pesannya mendesak atau serius, jawab dulu tanpa menyinggung jeda.'
       : '') +
     `\n\nWaktu sekarang (data): ${nowText()}.` +
