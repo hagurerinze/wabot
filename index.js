@@ -181,6 +181,7 @@ async function compactChat(key, person) {
 let outboxTimer = null
 let groupsTimer = null
 let summaryTimer = null
+let backlogTimer = null
 let warnedUnlinked = false
 
 process.on('unhandledRejection', (e) => console.log('Error (diabaikan):', e?.message || e))
@@ -222,6 +223,18 @@ async function start() {
     sum.empty = 0
     sum.lastTs = 0
   }, 10 * 1000)
+  const backlog = { lastOldAt: 0, lastTs: 0 }
+  const envWarn = process.env.BACKLOG_WARN_MIN
+  const warnMin = envWarn !== undefined && envWarn !== '' && Number.isFinite(Number(envWarn)) ? Number(envWarn) : 30
+  clearInterval(backlogTimer)
+  if (warnMin > 0) {
+    backlogTimer = setInterval(() => {
+      if (Date.now() - backlog.lastOldAt > 2 * 60 * 1000) return
+      console.log('Antrean offline belum selesai setelah ' + Math.round((Date.now() - startedAt) / 60000) +
+        ' menit (pesan terakhir yang diproses: ' + fmtTs(backlog.lastTs) +
+        '). Kalau bot tidak membalas pesan baru, coba link.js')
+    }, warnMin * 60 * 1000)
+  }
   sock.ev.on('connection.update', ({ connection, lastDisconnect, receivedPendingNotifications }) => {
     if (receivedPendingNotifications) {
       console.log('antrean offline: server selesai mengirim, ' + Math.round((Date.now() - startedAt) / 1000) + ' detik sejak koneksi dibuat')
@@ -265,6 +278,7 @@ async function start() {
       clearInterval(outboxTimer)
       clearInterval(groupsTimer)
       clearInterval(summaryTimer)
+      clearInterval(backlogTimer)
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
@@ -283,6 +297,10 @@ async function start() {
       if (!x.message) sum.empty++
       const t = Number(x.messageTimestamp) || 0
       if (t > sum.lastTs) sum.lastTs = t
+      if (t && Date.now() / 1000 - t > 600) {
+        backlog.lastOldAt = Date.now()
+        if (t > backlog.lastTs) backlog.lastTs = t
+      }
     }
     if (type === 'notify') console.log('UPSERT', type, messages.length, messages.map((x) =>
       (x.key.fromMe ? 'me' : 'in') + ':' + (x.key.remoteJid.endsWith('@g.us') ? 'g' : 'dm') + ':' +
