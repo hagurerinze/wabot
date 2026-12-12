@@ -448,6 +448,51 @@ export function getNames(jids) {
   return out
 }
 
+// jeda chat: kapan tiap orang terakhir chat (hanya waktu, tanpa isi pesan)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS last_seen (
+    chat TEXT PRIMARY KEY,
+    ts INTEGER NOT NULL
+  );
+`)
+if (db.prepare('SELECT COUNT(*) AS c FROM last_seen').get().c === 0) {
+  db.exec('INSERT OR IGNORE INTO last_seen (chat, ts) SELECT chat, MAX(ts) FROM messages GROUP BY chat')
+}
+const getSeen = db.prepare('SELECT ts FROM last_seen WHERE chat = ?')
+const putSeen = db.prepare(
+  'INSERT INTO last_seen (chat, ts) VALUES (?, ?) ON CONFLICT(chat) DO UPDATE SET ts = excluded.ts WHERE excluded.ts > last_seen.ts'
+)
+
+// baca waktu sebelumnya, baru timpa; urutan ini dikunci di sini
+export function touchLastSeen(chat, tsMs) {
+  const row = getSeen.get(chat)
+  putSeen.run(chat, tsMs)
+  return row ? row.ts : null
+}
+
+export function noteSeen(chat, tsMs) {
+  putSeen.run(chat, tsMs)
+}
+
+const gapEnv = (name, def) => {
+  const v = process.env[name]
+  return v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : def
+}
+
+export function gapInfo(prevMs, isGroup) {
+  if (!prevMs) return null
+  const days = isGroup ? gapEnv('GAP_GROUP_DAYS', 7) : gapEnv('GAP_DM_DAYS', 3)
+  if (!(days > 0)) return null
+  const gap = Date.now() - prevMs
+  if (gap < days * 86400000) return null
+  const worryDays = gapEnv('GAP_WORRY_DAYS', 14)
+  const worry = worryDays > 0 && gap >= worryDays * 86400000
+  const d = Math.round(gap / 86400000)
+  const label = d >= 1 ? d + ' hari' : gap >= 3600000 ? Math.round(gap / 3600000) + ' jam' : Math.max(1, Math.round(gap / 60000)) + ' menit'
+  console.log('jeda chat:', label, isGroup ? '(grup)' : '(privat)', worry ? '(khawatir)' : '')
+  return { label, worry, group: isGroup }
+}
+
 // catatan grup: 15 pesan terakhir per grup, dan potongan @all
 db.exec(`
   CREATE TABLE IF NOT EXISTS group_recent (

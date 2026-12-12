@@ -20,7 +20,7 @@ import path from 'path'
 import { execSync, execFile } from 'child_process'
 import { promisify } from 'util'
 import { extractImageHint } from './imghint.js'
-import { saveMessage, getHistory, clearHistory, countMessages, getOldest, deleteMessages, getSummary, saveSummary, getFacts, addFacts, deleteFacts, getSelfNotes, saveSelfNotes, addProposals, getProposalDecisions, addTodos, listTodos, finishTodos, removeTodos, clearTodos, addEpisode, findEpisodes, saveSent, findSent, saveGroups, pendingOutbox, markOutbox, saveName, getNames, TODO_MAX, recordGroupMsg, getGroupRecent, saveGroupTag, getGroupTags, findGroupTagByMsg } from './db.js'
+import { saveMessage, getHistory, clearHistory, countMessages, getOldest, deleteMessages, getSummary, saveSummary, getFacts, addFacts, deleteFacts, getSelfNotes, saveSelfNotes, addProposals, getProposalDecisions, addTodos, listTodos, finishTodos, removeTodos, clearTodos, addEpisode, findEpisodes, saveSent, findSent, saveGroups, pendingOutbox, markOutbox, saveName, getNames, TODO_MAX, recordGroupMsg, getGroupRecent, saveGroupTag, getGroupTags, findGroupTagByMsg, touchLastSeen, noteSeen, gapInfo } from './db.js'
 import { askGemini, summarizeChat, extractFacts, reflectOnChat, makeEpisode } from './ai.js'
 import { prosesBalasan, getKonteksLokasi } from './lokasi.js'
 import { getWeather } from './weather.js'
@@ -306,7 +306,17 @@ async function start() {
       (x.key.fromMe ? 'me' : 'in') + ':' + (x.key.remoteJid.endsWith('@g.us') ? 'g' : 'dm') + ':' +
       (Object.keys(x.message || {})[0] || 'kosong') + ':' +
       Math.round(Date.now() / 1000 - Number(x.messageTimestamp)) + 's').join(' '))
-    if (type !== 'notify') return
+    if (type !== 'notify') {
+      for (const x of messages) {
+        try {
+          if (!x.message || x.key.fromMe) continue
+          const rj = x.key.remoteJid || ''
+          const sd = x.key.participant || rj
+          noteSeen(rj.endsWith('@g.us') ? `${rj}|${sd}` : rj, (Number(x.messageTimestamp) || 0) * 1000)
+        } catch {}
+      }
+      return
+    }
     const m = messages[0]
     if (!m.message || m.key.fromMe) return
 
@@ -365,6 +375,7 @@ async function start() {
     const isOwner = OWNER && sender === OWNER
     // di grup, riwayat dipisah per orang
     const key = jid.endsWith('@g.us') ? `${jid}|${sender}` : jid
+    const prevSeen = touchLastSeen(key, (Number(m.messageTimestamp) || 0) * 1000 || Date.now())
 
     noteMsg(jid, sender)
     const quoteOpt = () => (shouldQuote(jid, sender) ? { quoted: m } : undefined)
@@ -715,7 +726,7 @@ async function start() {
           }
         }
         const imgHints = []
-        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, imgHints, weather, selfstat, activity, memories, links, groupContext, lokasi: getKonteksLokasi(Boolean(isOwner)) }]
+        const askArgs = [who, getSummary(key), getFacts(sender), getSelfNotes().body, { todo: todoMode, marks: todoMarks, imgHints, weather, selfstat, activity, memories, links, groupContext, lokasi: getKonteksLokasi(Boolean(isOwner)), gap: gapInfo(prevSeen, jid.endsWith('@g.us')) }]
         let answer
         let sawImage = Boolean(image)
         try {
