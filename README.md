@@ -259,6 +259,21 @@ mv auth-new auth
 - Use `link.js` also when the bot was off for a long time (weeks) and now does not answer. The old session can get stuck on a long queue of old messages. A new link starts clean, and it worked for us after 13 days offline. `bot.db` is not touched, so the bot keeps its memory.
 - After the new session works, remove the old device in WhatsApp under Linked devices. WhatsApp allows only a few linked devices.
 
+## Greeting after a long gap
+
+The bot saves the time of the last message from each person. When a person comes back after a long time, the bot tells the AI how long the gap was. The AI can then say a short hello in its own style before it answers. There is no fixed text.
+
+- Private chat: after 3 days (`GAP_DM_DAYS`).
+- Group: after 7 days (`GAP_GROUP_DAYS`). The time is counted for each person in each group.
+- After 14 days (`GAP_WORRY_DAYS`), the hello can sound worried, or like the AI missed the person.
+- Set a value to `0` to turn that part off.
+
+The gap note is added to the last message of that one AI call only. It is not saved in the chat memory. It is used for `!ai`, private chats, tags, and replies to the bot. It is not used for the `@all` tag.
+
+Whether the AI really says hello depends on its persona and on the model, so it may not happen every time. If a person writes something urgent or serious, the AI should answer first.
+
+The log line `jeda chat: 20 hari (privat)` shows that the note was used. The word `(grup)` is for a group, and `(khawatir)` is added after the long gap. The line has no IDs and no message text.
+
 ## Reading the log
 
 When the bot starts, WhatsApp can send messages that came while the bot was off. This is the offline queue. These log lines help you see what is happening:
@@ -326,6 +341,7 @@ BLOCKED=
   - `CAM_AI=on` - the AI looks at the photo and writes the comment (the photo is sent to Gemini)
   - `DISPLAY` (and `XAUTHORITY` if needed) - the bot runs as a service, so it may need these to reach the screen for `!ss` and `!desktop`
   - `GROUP_NOTES=on` - group notes for the `@all` tag (see "Privacy and safety")
+  - `GAP_DM_DAYS=3`, `GAP_GROUP_DAYS=7`, and `GAP_WORRY_DAYS=14` - the hello after a long gap (on by default, `0` turns a part off, see "Greeting after a long gap")
   - `ACTIVITY_SHARE=off` - stop Yurishy from telling the app label of the laptop (the default is on)
   - `ACTIVITY_APPS=appid=Name,otherid=Name2` - names for Brave web apps (PWA) in the app label
   - `CF_IMAGE_MODEL` - the image model for `!img` (the default is `@cf/black-forest-labs/flux-1-schnell`)
@@ -432,6 +448,7 @@ The bot only saves chats with the AI (`!ai`, tags, replies to the bot, and priva
 - A photo or a sticker is sent to Gemini so she can see it. The picture itself is not saved. Only a short hint is saved in the chat memory, like "[gambar: kucing tidur]" or "[stiker: Patrick melamun]" (about 60 letters, no text copied from the picture, no names from faces). If Gemini gives no hint, only "[gambar]" or "[stiker]" is saved. If Gemini cannot see the picture, Yurishy says so.
 - The bot saves the WhatsApp display name of each person who writes to it, for 90 days, in the table `contact_names`.
   This is only to read tags. It is in `bot.db` and it is never uploaded.
+- The bot saves the time of the last message of each person in the table `last_seen`, also for group messages that are not for the bot. It saves only the time, not the text of the message. It is used to know how long a person was away, and it is in `bot.db` and never uploaded. Old rows are not deleted yet.
 - The names of the groups that the bot is in are saved in `groups_cache`, and the list is updated every 30 minutes.
   A message from `botsay` waits in the table `outbox` for a few seconds until the bot sends it. Messages that are done are deleted after 1 day.
 - If `GROUP_NOTES=on`, the bot keeps the latest 15 messages of each group in `bot.db` (the first 300 letters of each message, with the display name of the sender).
