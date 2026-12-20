@@ -186,12 +186,13 @@ const trimFactsStmt = db.prepare(
 )
 const delFactsStmt = db.prepare('DELETE FROM facts WHERE person = ?')
 
-export function getFacts(person, limit = 25) {
+export const FACT_MAX = 50
+export function getFacts(person, limit = FACT_MAX) {
   return getFactsStmt.all(person, limit).map((r) => r.fact).reverse()
 }
 export function addFacts(person, facts) {
   for (const f of facts) addFactStmt.run(person, f, Date.now())
-  trimFactsStmt.run(person, person, 25)
+  trimFactsStmt.run(person, person, FACT_MAX)
 }
 export function deleteFacts(person) {
   delFactsStmt.run(person)

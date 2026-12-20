@@ -269,9 +269,9 @@ if (cmd === 'overview') {
     if (problem !== '') {
       console.log(problem)
     } else {
-      const n = db.prepare('select count(*) as n from facts where person = ?').get(person).n
-      if (n >= 25) {
-        console.log('Orang ini sudah punya 25 fakta. Hapus satu dulu (botmem delfact <id>).')
+      const n = db.prepare('select count(*) as n from facts where person = ? and archived = 0').get(person).n
+      if (n >= 50) {
+        console.log('Orang ini sudah punya 50 fakta. Hapus satu dulu (botmem delfact <id>).')
       } else {
         const r = db
           .prepare('insert or ignore into facts (person, fact, ts) values (?, ?, ?)')
