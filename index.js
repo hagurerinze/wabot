@@ -6,6 +6,7 @@ import { handleCam } from './cambot.js'
 import { handleTerm } from './termbot.js'
 import { shouldIgnoreJid } from './groupallow.js'
 import { denyNotOwner } from './ownerguard.js'
+import { handleSave } from './save.js'
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -445,6 +446,7 @@ async function start() {
       }
     }
 
+    if (await handleSave({ m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser, isMentioned, isReplyToBot, me })) return
     if (await handleTerm({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
     if (await handleDl({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
     if (await handleShot({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
