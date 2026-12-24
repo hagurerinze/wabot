@@ -48,7 +48,6 @@ export async function handleSave(c) {
   // di grup wajib tag bot atau reply pesan bot
   if (jid.endsWith('@g.us') && !isMentioned && !isReplyToBot) return true
   if (!ownerHere) {
-    if (!bang) return false
     await denyNotOwner({ sender, reply, allow })
     return true
   }
