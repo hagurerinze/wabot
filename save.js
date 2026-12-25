@@ -3,6 +3,8 @@ import { mkdir, writeFile } from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { denyNotOwner } from './ownerguard.js'
+import { execFile } from 'child_process'
+import { launch } from './xinput.js'
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'saved')
 
@@ -26,6 +28,21 @@ async function writeNew(base, ext, data) {
   throw new Error('terlalu banyak file dengan nama sama')
 }
 
+// pertanyaan "dibuka?" yang belum dijawab, per chat dan per orang
+const pending = new Map()
+const WAIT_MS = 60000
+const hasCmd = (c) => new Promise((res) => execFile('sh', ['-c', 'command -v "$1"', 'sh', c], (e) => res(!e)))
+
+async function openFile(app, file, reply) {
+  const [cmd, args] = app === 'nano' ? ['x-terminal-emulator', ['-e', 'nano', file]] : ['mousepad', [file]]
+  if (!(await hasCmd(cmd)) || (app === 'nano' && !(await hasCmd('nano')))) {
+    await reply(`${app} nggak ketemu di laptop ini.`)
+    return
+  }
+  launch(cmd, args)
+  await reply(`Dibuka pakai ${app}.`)
+}
+
 // true = pesan ini sudah ditangani di sini
 export async function handleSave(c) {
   if (process.env.SAVE !== 'on') return false
@@ -36,6 +53,21 @@ export async function handleSave(c) {
   for (const id of me) {
     const num = id.split('@')[0].split(':')[0]
     said = said.replace(new RegExp(`^\\s*@${num}\\s*`), '').replace(new RegExp(`\\s*@${num}\\s*$`), '')
+  }
+  const key = `${jid}|${sender}`
+  const wait = pending.get(key)
+  if (wait) {
+    const ans = said.trim().toLowerCase()
+    if (Date.now() > wait.until) pending.delete(key)
+    else if (/^(mousepad|nano)$/.test(ans)) {
+      pending.delete(key)
+      await openFile(ans, wait.file, reply)
+      return true
+    } else if (/^(engga|enggak|nggak|ngga|gak|ga|tidak)$/.test(ans)) {
+      pending.delete(key)
+      await reply('Oke.')
+      return true
+    }
   }
   const hit = said.match(/^\s*(!?)save(?:\s+|$)/i)
   if (!hit) return false
@@ -72,7 +104,8 @@ export async function handleSave(c) {
   try {
     const name = await writeNew(stamp(), ext, body + '\n')
     console.log('save: tersimpan', ext)
-    await reply(`Kesimpen: saved/${name}`)
+    pending.set(key, { file: path.join(DIR, name), until: Date.now() + WAIT_MS })
+    await reply(`Kesimpen: saved/${name}\nDibuka? mousepad / nano / engga`)
   } catch (e) {
     console.error('save:', e.message)
     await reply('Gagal nyimpan file.')
