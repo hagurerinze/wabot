@@ -101,10 +101,8 @@ export async function handleSave(c) {
     }
   }
   const open = said.match(/^\s*!open(?:\s+|$)/i)
-  const hit = open || said.match(/^\s*(!?)save(?:\s+|$)/i)
+  const hit = open || said.match(/^\s*!save(?:\s+|$)/i)
   if (!hit) return false
-  const bang = Boolean(open) || hit[1] === '!'
-  if (!bang && !isMentioned) return false
 
   const ownerHere =
     Boolean(isOwner) ||
