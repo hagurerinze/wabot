@@ -7,6 +7,7 @@ import { handleTerm } from './termbot.js'
 import { shouldIgnoreJid } from './groupallow.js'
 import { denyNotOwner } from './ownerguard.js'
 import { handleSave } from './save.js'
+import { handleLs } from './ls.js'
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -446,6 +447,7 @@ async function start() {
       }
     }
 
+    if (await handleLs({ m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser, isMentioned, isReplyToBot, me })) return
     if (await handleSave({ m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser, isMentioned, isReplyToBot, me })) return
     if (await handleTerm({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
     if (await handleDl({ sock, m, text, jid, sender, isOwner, owner: OWNER, reply, allow, normalize: jidNormalizedUser })) return
